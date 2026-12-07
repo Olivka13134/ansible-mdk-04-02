@@ -1,0 +1,9 @@
+---
+- name: Установить Git
+  hosts: webservers
+  become: true
+  tasks:
+    - name: Установить пакет git
+      ansible.builtin.apt:
+        name: git
+        state: present

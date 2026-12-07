@@ -1,0 +1,39 @@
+---
+- name: Развернуть учебный сайт
+  hosts: webservers
+  become: true
+  vars:
+    app_name: "Учебный сайт Ansible"
+    root_dir: /var/www/ansible-lab
+    nginx_port: 8080
+  tasks:
+    - name: Создать каталог сайта
+      tags: site_directories
+      ansible.builtin.file:
+        path: "{{ root_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Сформировать HTML
+      ansible.builtin.template:
+        src: templates/index.html.j2
+        dest: "{{ root_dir }}/index.html"
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Сформировать и проверить полный конфиг Nginx
+      ansible.builtin.template:
+        src: templates/nginx.conf.j2
+        dest: /etc/nginx/nginx.conf
+        owner: root
+        group: root
+        mode: "0644"
+        validate: /usr/sbin/nginx -t -c %s
+
+    - name: Перечитать конфигурацию Nginx
+      ansible.builtin.service:
+        name: nginx
+        state: reloaded

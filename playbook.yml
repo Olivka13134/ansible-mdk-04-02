@@ -1,0 +1,17 @@
+---
+- name: Установить и запустить Nginx
+  hosts: webservers
+  become: true
+  tasks:
+    - name: Установить пакет nginx
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Запустить Nginx и включить автозапуск
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: true

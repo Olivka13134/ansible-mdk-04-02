@@ -1,0 +1,9 @@
+---
+- name: Удалить Git
+  hosts: webservers
+  become: true
+  tasks:
+    - name: Удалить пакет git
+      ansible.builtin.apt:
+        name: git
+        state: absent
