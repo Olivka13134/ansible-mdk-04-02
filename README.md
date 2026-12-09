@@ -31,6 +31,30 @@ docker exec ansible2047-control sh lab/verify.sh
 - Плейбук сайта проверяется через `--syntax-check`, `--check --diff` и применением. После смены названия и порта выполняется запрос через SSH-туннель, затем повторяется тот же запуск. Задачи с каталогом и шаблонами возвращают `ok`, перечитывание службы даёт `changed`.
 - В контейнерах без systemd состояние Nginx проверяет `service nginx status`. На сервере Ubuntu с systemd для этой проверки используйте `systemctl is-active nginx`. Для сервера с парольным sudo добавьте к запуску плейбука аргумент `-K`.
 
+## Практическая работа «Переменные и шаблоны»
+
+Внутри контейнера `ansible2047-control` выполните команды ниже. Плейбук `site.yml` рассчитан на Ubuntu с установленным и запущенным Nginx. На свежем стенде это делает `playbook.yml`.
+
+```sh
+ansible-playbook -i inventory.ini playbook.yml
+ansible-playbook -i inventory.ini site.yml --syntax-check
+ansible-playbook -i inventory.ini site.yml --check --diff --tags site_directories
+ansible-playbook -i inventory.ini site.yml --tags site_directories
+ansible-playbook -i inventory.ini site.yml --check --diff
+ansible-playbook -i inventory.ini site.yml
+ssh -fNT -o ExitOnForwardFailure=yes -L 127.0.0.1:18080:127.0.0.1:8080 student@ansible-lab-web1
+curl -fsS http://127.0.0.1:18080/
+
+params='{"app_name":"Ansible Lab v2","nginx_port":8081}'
+ansible-playbook -i inventory.ini site.yml --check --diff -e "$params"
+ansible-playbook -i inventory.ini site.yml -e "$params"
+ssh -fNT -o ExitOnForwardFailure=yes -L 127.0.0.1:18081:127.0.0.1:8081 student@ansible-lab-web1
+curl -fsS http://127.0.0.1:18081/
+ansible-playbook -i inventory.ini site.yml -e "$params"
+```
+
+На первом полном предварительном прогоне каталог готовится отдельно. Режим `--check` показывает его создание, а шаблону при проверке нужен существующий каталог. После смены параметров версия `Ansible Lab v2` открывается через локальный порт 18081. Повторный запуск оставляет каталог и шаблоны в состоянии `ok`; явная перезагрузка конфигурации отвечает `changed`.
+
 ## Результаты прогона
 
 Проверка SSH вернула `pong` от обоих узлов. На них запустился Nginx 1.24.0, повторный запуск основного плейбука показал `ok=3 changed=0 failed=0` на каждом узле. Git 2.43.0 появился после установки и перестал находиться после удаления. Повторное удаление показало `changed=0`; Nginx продолжил работу.
