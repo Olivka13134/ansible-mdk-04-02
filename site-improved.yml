@@ -1,0 +1,60 @@
+---
+- name: Настроить учебный сайт с обработчиком Nginx
+  hosts: webservers
+  become: true
+  vars:
+    app_name: "Учебный сайт Ansible"
+    root_dir: /var/www/ansible-lab
+    nginx_port: 8080
+    site_directories:
+      - "{{ root_dir }}"
+      - "{{ root_dir }}/assets"
+      - "{{ root_dir }}/docs"
+    nginx_config:
+      source: templates/nginx.conf.j2
+      destination: /etc/nginx/nginx.conf
+      validation: /usr/sbin/nginx -t -c %s
+
+  tasks:
+    - name: Подготовить сайт на Debian и Ubuntu
+      when: ansible_facts.os_family == "Debian"
+      block:
+        - name: Создать каталоги сайта
+          ansible.builtin.file:
+            path: "{{ item }}"
+            state: directory
+            owner: root
+            group: root
+            mode: "0755"
+          loop: "{{ site_directories }}"
+
+        - name: Убедиться, что служба Nginx запущена
+          ansible.builtin.service:
+            name: nginx
+            state: started
+            enabled: true
+
+        - name: Обновить HTML
+          ansible.builtin.template:
+            src: templates/index.html.j2
+            dest: "{{ root_dir }}/index.html"
+            owner: root
+            group: root
+            mode: "0644"
+
+        - name: Установить проверенный конфиг Nginx
+          ansible.builtin.template:
+            src: "{{ nginx_config.source }}"
+            dest: "{{ nginx_config.destination }}"
+            owner: root
+            group: root
+            mode: "0644"
+            validate: "{{ nginx_config.validation }}"
+          notify: nginx configuration updated
+
+  handlers:
+    - name: Перечитать конфигурацию Nginx
+      listen: nginx configuration updated
+      ansible.builtin.service:
+        name: nginx
+        state: reloaded

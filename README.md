@@ -10,6 +10,7 @@
 | `playbook.yml` | Установка Nginx через APT, запуск службы и включение автозапуска. |
 | `install-git.yml`, `remove-git.yml` | Установка и удаление Git отдельными сценариями. |
 | `site.yml`, `templates/` | Настраиваемый сайт с шаблоном HTML и полным конфигом Nginx. Перед заменой конфига выполняется `nginx -t`. |
+| `site-improved.yml` | Тема 10. Условия, цикл, словарь параметров и обработчик Nginx. |
 
 ## Запуск на Docker
 
@@ -54,6 +55,19 @@ ansible-playbook -i inventory.ini site.yml -e "$params"
 ```
 
 На первом полном предварительном прогоне каталог готовится отдельно. Режим `--check` показывает его создание, а шаблону при проверке нужен существующий каталог. После смены параметров версия `Ansible Lab v2` открывается через локальный порт 18081. Повторный запуск оставляет каталог и шаблоны в состоянии `ok`; явная перезагрузка конфигурации отвечает `changed`.
+
+## Улучшение playbook
+
+`site-improved.yml` использует те же шаблоны, что и `site.yml`. Список каталогов обрабатывается через `loop`. Настройки шаблона Nginx собраны в словаре. Задачи для Debian и Ubuntu объединены в `block` с общим условием. Изменение проверенного конфига отправляет `notify`; обработчик с `listen` перечитывает конфигурацию Nginx. Изменение одного HTML перечитывания не требует.
+
+```sh
+ansible-playbook -i inventory.ini playbook.yml
+ansible-playbook -i inventory.ini site-improved.yml --syntax-check
+ansible-playbook -i inventory.ini site-improved.yml
+ansible-playbook -i inventory.ini site-improved.yml
+```
+
+На тестовом узле Debian 12 первый запуск дал `changed=4 failed=0`, вызвал обработчик, а страница открылась на порту 8081. Повторный запуск с теми же параметрами дал `changed=0 failed=0`; обработчик не запускался.
 
 ## Результаты прогона
 
